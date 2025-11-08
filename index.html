@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PlanMyBudget+ — Auth + Dark Dashboard</title>
+
+  <!-- Chart.js for demo charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* -------------------------
+       THEME VARIABLES
+       ------------------------- */
+    :root{
+      --bg-main: #071127;
+      --bg-panel: #0b1220;
+      --muted: #9aa6b2;
+      --accent-grad: linear-gradient(90deg,#7c5cff,#55c6ff);
+      --glass: rgba(255,255,255,0.03);
+      --card-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      --success:#22c55e; --danger:#ff6b6b;
+      --text:#e6eef6;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    /* Optional themes (you can switch by setting data-theme on body) */
+    [data-theme="light"]{
+      --bg-main: #f6f8fb;
+      --bg-panel: #ffffff;
+      --muted: #6b7280;
+      --accent-grad: linear-gradient(90deg,#0077ff,#00b7ff);
+      --glass: rgba(2,6,23,0.03);
+      --card-shadow: 0 6px 18px rgba(11,18,30,0.06);
+      --text:#0f1724;
+    }
+    [data-theme="mint"]{
+      --bg-main: #0f1724;
+      --bg-panel: #07141a;
+      --muted: #9fbfb0;
+      --accent-grad: linear-gradient(90deg,#16a34a,#34d399);
+      --card-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      --text:#e6f7ef;
+    }
+    [data-theme="lavender"]{
+      --bg-main: #0f1724;
+      --bg-panel: #0b1220;
+      --muted: #bfb4e6;
+      --accent-grad: linear-gradient(90deg,#8b5cf6,#c084fc);
+      --card-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      --text:#f3eefc;
+    }
+    [data-theme="ocean"]{
+      --bg-main: #071a2b;
+      --bg-panel: #072231;
+      --muted: #9fcde6;
+      --accent-grad: linear-gradient(90deg,#00b7ff,#0077ff);
+      --card-shadow: 0 8px 30px rgba(2,6,23,0.6);
+      --text:#e6f7ff;
+    }
+    [data-theme="rose"]{
+      --bg-main: #2b0b12;
+      --bg-panel: #2a0f17;
+      --muted: #e3b4c1;
+      --accent-grad: linear-gradient(90deg,#ff7ab6,#ff9ecb);
+      --card-shadow: 0 8px 30px rgba(40,6,12,0.6);
+      --text:#fff0f6;
+    }
+
+    /* -------------------------
+       BASE LAYOUT
+       ------------------------- */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: linear-gradient(180deg,var(--bg-main) 0%, #071827 70%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      font-size:14px;
+    }
+
+    .app { min-height:100vh; display:flex; flex-direction:column; }
+
+    /* Top navbar */
+    .topbar{
+      height:64px; display:flex; align-items:center; justify-content:space-between;
+      padding:0 20px; gap:12px; backdrop-filter: blur(6px);
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    }
+    .brand-left{display:flex;align-items:center;gap:12px}
+    .brand-logo{
+      width:34px;height:34px;border-radius:8px;display:grid;place-items:center;
+      background: conic-gradient(from 90deg at 50% 50%, #7c5cff, #55c6ff 40%, #ffd36b 75%);
+      color:#071127;font-weight:800;
+    }
+    .brand-text{font-weight:800;color:var(--text);display:flex;flex-direction:column}
+    .brand-text .title{color:var(--text); font-size:16px}
+    .brand-text .sub{color:var(--muted); font-size:12px}
+
+    .top-controls{display:flex;align-items:center;gap:12px}
+    .nav-dropdown, .theme-dropdown {
+      background:var(--bg-panel); color:var(--text); border:1px solid rgba(255,255,255,0.03);
+      padding:8px 10px; border-radius:8px; font-weight:600;
+    }
+    .search-input{
+      width:360px; max-width:45vw; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.01); color:var(--text);
+    }
+    .pill{
+      padding:8px 12px; border-radius:999px; background: linear-gradient(90deg,#2dd4bf,#7c5cff); color:#071127; font-weight:800;
+      box-shadow: 0 6px 18px rgba(124,92,255,0.12);
+    }
+
+    /* Main area */
+    .main-wrap{display:flex; gap:20px; padding:18px; align-items:flex-start}
+
+    /* Sidebar (left) */
+    .sidebar{
+      width:300px; background: linear-gradient(180deg,var(--bg-panel), rgba(8,10,16,0.65));
+      border-radius:12px; padding:18px; box-shadow:var(--card-shadow);
+      border:1px solid rgba(255,255,255,0.03);
+      height:calc(100vh - 120px); overflow:auto;
+    }
+    .sidebar h3{margin:0;color:var(--muted);font-weight:700}
+    .small{font-size:12px;color:var(--muted)}
+    .card{background: rgba(255,255,255,0.02); border-radius:12px; padding:12px; margin-top:12px; border:1px solid rgba(255,255,255,0.03)}
+    .quick-chip{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);margin:6px 6px 0 0;color:var(--muted);font-size:13px}
+
+    .btn { background: var(--accent-grad); border:none; color:#071127; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:700; }
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06); color:var(--muted); padding:8px 10px; border-radius:8px}
+
+    /* Content (right) */
+    .content{ flex:1; display:flex; flex-direction:column; gap:14px; }
+
+    .overview-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; }
+    .overview-card{
+      background: rgba(255,255,255,0.02); padding:14px; border-radius:10px; border:1px solid rgba(255,255,255,0.03);
+    }
+    .overview-card h5{margin:0;color:var(--muted);font-size:13px}
+    .overview-card .big{font-size:18px;font-weight:800;margin-top:8px}
+
+    .budget-row{display:flex;gap:12px;flex-wrap:wrap}
+    .budget-item{flex:1; min-width:250px; background: rgba(255,255,255,0.02); padding:12px;border-radius:10px; border:1px solid rgba(255,255,255,0.03)}
+    .budget-item h4{margin:0;font-size:15px}
+    .progress{height:8px;background:rgba(255,255,255,0.03);border-radius:999px;margin-top:10px;overflow:hidden}
+    .progress > i{display:block;height:100%; background: var(--accent-grad); width:40%}
+
+    /* Transactions & right column */
+    .main-columns{display:grid; grid-template-columns: 2fr 1fr; gap:12px; align-items:start}
+    .transactions{background: rgba(255,255,255,0.02); padding:14px; border-radius:10px; border:1px solid rgba(255,255,255,0.03); min-height:260px}
+    .tx{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    .tx:last-child{border-bottom:none}
+    .tx .left{display:flex;gap:12px;align-items:center}
+    .avatar{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.03);display:grid;place-items:center}
+    .tx .desc{font-weight:600}
+    .tx .meta{color:var(--muted);font-size:12px}
+    .right-column .card{margin-bottom:12px}
+
+    /* modal root */
+    #modalRoot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:1500}
+
+    /* responsive */
+    @media (max-width:1100px){
+      .overview-grid{grid-template-columns:repeat(2,1fr)}
+      .main-columns{grid-template-columns:1fr}
+      .sidebar{width:260px}
+    }
+    @media (max-width:720px){
+      .sidebar{display:none}
+      .top-controls .search-input{display:none}
+    }
+
+    /* helpers */
+    .muted-2{color:#9fb0c3}
+    .hint{font-size:12px;color:var(--muted)}
+    .kbd{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-weight:700}
+    .right-align{margin-left:auto}
+
+    /* -------------------------
+       AUTH OVERLAY (Login + Signup)
+       ------------------------- */
+    .overlay {
+      position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      background:linear-gradient(180deg, rgba(2,6,23,0.6), rgba(2,6,23,0.78));
+      z-index:2000;
+    }
+    .auth-card{
+      width:420px; background:linear-gradient(180deg,#071127 0%, #071827 60%);
+      border-radius:14px; padding:22px; border:1px solid rgba(255,255,255,0.06);
+      box-shadow:0 28px 100px rgba(2,6,23,0.85);
+      transition: width .25s ease;
+    }
+    .auth-card.signup{ width:540px; }
+
+    .auth-head{display:flex;gap:12px;align-items:center}
+    .logo-box{
+      width:56px;height:56px;border-radius:12px;
+      background:conic-gradient(from 90deg,#7c5cff,#55c6ff 40%,#ffd36b 75%);
+      display:grid;place-items:center;font-weight:800;color:#071127
+    }
+    .auth-title{margin:0 0 4px 0}
+    .auth-sub{margin:0;color:var(--muted)}
+
+    .auth-label{font-size:12px;color:var(--muted)}
+    .auth-input, .auth-select{
+      width:100%;padding:10px 40px 10px 10px;border-radius:8px;margin-top:6px;
+      border:1px solid rgba(255,255,255,0.06);
+      background:rgba(255,255,255,0.02); color:var(--text);
+      outline:none; position:relative;
+    }
+    .auth-row{display:grid;grid-template-columns:1fr 1fr; gap:10px}
+    .auth-actions{display:flex;gap:8px;align-items:center;margin-top:12px}
+    .auth-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:12px}
+
+    .password-wrap{position:relative}
+    .eye-btn{
+      position:absolute; right:8px; top:50%; transform:translateY(-50%);
+      background:transparent; border:none; color:var(--muted); cursor:pointer; font-weight:700;
+      padding:4px 6px; border-radius:6px;
+    }
+    .eye-btn:hover{color:#fff}
+
+    .radio-row{display:flex;gap:18px;align-items:center; margin-top:8px;}
+    .radio-row label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;flex-wrap:wrap}
+
+    /* -------------------------
+       FIRST-TIME SETUP POPUP
+       ------------------------- */
+    #monthlyPopup{position:fixed;inset:0;z-index:3000;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.6)}
+    .popup-card{
+      width:420px; background:var(--bg-panel); padding:18px; border-radius:12px;
+      border:1px solid rgba(255,255,255,0.06); box-shadow:0 20px 80px rgba(0,0,0,0.45)
+    }
+    .popup-row{display:grid;grid-template-columns:1fr;gap:10px}
+    .calc-line{margin-top:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px dashed rgba(255,255,255,0.06)}
+  </style>
+</head>
+<body data-theme="dark">
+
+  <!-- AUTH OVERLAY -->
+  <div id="authOverlay" class="overlay">
+    <div id="authCard" class="auth-card">
+      <div class="auth-head">
+        <div class="logo-box">PB+</div>
+        <div>
+          <h2 class="auth-title" id="authHeading">Welcome Back</h2>
+          <p class="auth-sub" id="authSub">Login to access all your budgets in one place.</p>
+        </div>
+      </div>
+
+      <!-- LOGIN FORM (default visible) -->
+      <form id="loginForm" style="margin-top:14px">
+        <label class="auth-label">Email</label>
+        <input id="loginEmail" class="auth-input" type="email" placeholder="you@example.com" required />
+
+        <div style="height:10px"></div>
+        <label class="auth-label">Password</label>
+        <div class="password-wrap">
+          <input id="loginPassword" class="auth-input" type="password" placeholder="password" required />
+          <button type="button" class="eye-btn" data-toggle="#loginPassword">👁️</button>
+        </div>
+
+        <div class="auth-actions">
+          <button class="btn" type="submit">Sign in</button>
+          <div class="right-align" style="color:var(--muted);font-size:12px"></div>
+        </div>
+        <div class="auth-footer">
+          <span></span>
+          <a href="#" class="btn-ghost" id="toSignup" style="padding:6px 10px;border-radius:8px">Sign Up</a>
+        </div>
+      </form>
+
+      <!-- SIGNUP FORM (hidden initially) -->
+      <form id="signupForm" style="display:none; margin-top:14px">
+        <label class="auth-label">Full Name</label>
+        <input id="suName" class="auth-input" type="text" placeholder="John Doe" required />
+
+        <div style="height:10px"></div>
+        <label class="auth-label">Email</label>
+        <input id="suEmail" class="auth-input" type="email" placeholder="you@example.com" required />
+
+        <div style="height:10px"></div>
+        <div class="auth-row">
+          <div class="password-wrap">
+            <label class="auth-label">Password</label>
+            <input id="suPassword" class="auth-input" type="password" placeholder="Create a password" required />
+            <button type="button" class="eye-btn" data-toggle="#suPassword">👁️</button>
+          </div>
+          <div class="password-wrap">
+            <label class="auth-label">Confirm Password</label>
+            <input id="suConfirm" class="auth-input" type="password" placeholder="Re-enter password" required />
+            <button type="button" class="eye-btn" data-toggle="#suConfirm">👁️</button>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+        <div class="auth-row">
+          <div>
+            <label class="auth-label">Phone Number</label>
+            <input id="suPhone" class="auth-input" type="tel" placeholder="+91 98765 43210" />
+          </div>
+          <div>
+            <label class="auth-label">Age</label>
+            <input id="suAge" class="auth-input" type="number" min="10" max="100" placeholder="18" />
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+        <label class="auth-label">Gender</label>
+        <div class="radio-row" role="radiogroup" aria-label="Gender">
+          <label>Male <input type="radio" name="suGender" value="Male" checked /></label>
+          <label>Female <input type="radio" name="suGender" value="Female" /></label>
+          <label>Other <input type="radio" name="suGender" value="Other" /></label>
+        </div>
+
+        <div class="auth-actions">
+          <button class="btn" type="submit">Sign Up</button>
+          <button type="button" class="btn-ghost" id="suCancel">Cancel</button>
+          <div class="right-align" style="color:var(--muted);font-size:12px"></div>
+        </div>
+        <div class="auth-footer">
+          <span></span>
+          <a href="#" class="btn-ghost" id="toLogin" style="padding:6px 10px;border-radius:8px">Login</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FIRST-TIME SETUP POPUP -->
+  <div id="monthlyPopup">
+    <div class="popup-card">
+      <h3 style="margin:0 0 8px 0">Start Budget Setup</h3>
+      <p class="small" style="margin:0 0 10px 0">Enter your monthly figures. We’ll use these to personalize your dashboard.</p>
+
+      <div class="popup-row">
+        <div>
+          <label class="small">Monthly Income (₹)</label>
+          <input id="mIncome" type="number" class="auth-input" placeholder="e.g., 75000">
+        </div>
+        <div>
+          <label class="small">Fixed Expenses (₹)</label>
+          <input id="mFixed" type="number" class="auth-input" placeholder="e.g., 20000">
+        </div>
+        <div>
+          <label class="small">Savings Goal (₹)</label>
+          <input id="mSave" type="number" class="auth-input" placeholder="e.g., 15000">
+        </div>
+      </div>
+
+      <div id="calcLine" class="calc-line small" style="display:none"></div>
+
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button class="btn" id="saveMonthlyBtn">Save</button>
+        <button class="btn-ghost" id="cancelMonthlyBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP LAYOUT -->
+  <div class="app" id="app" aria-hidden="true">
+    <!-- topbar -->
+    <div class="topbar">
+      <div class="brand-left">
+        <div class="brand-logo">PB+</div>
+        <div class="brand-text">
+          <div class="title">PlanMyBudget+ Dashboard</div>
+          <div class="sub">Overview · Multi-budget view</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <select id="topBudgetSelect" class="nav-dropdown" title="Select budget (quick)">
+          <option value="all">All Budgets • Overview</option>
+          <option value="household">🏠 Household - November</option>
+          <option value="college">🎓 College Room Stay</option>
+          <option value="trip">✈️ Trip - Goa (Dec)</option>
+          <option value="wedding">💍 Wedding - Savings</option>
+          <option value="custom">⭐ Custom Budget</option>
+        </select>
+
+        <input id="globalSearch" class="search-input" placeholder="Search transactions, budgets, tips..." />
+        <button class="btn-ghost" id="searchBtn">Search</button>
+
+        <div class="pill">Smart Insights</div>
+
+        <select id="themeSelectTop" class="theme-dropdown" title="Change theme" style="font-weight:700;">
+          <option value="dark">🌙 Dark</option>
+          <option value="light">🌞 Light</option>
+          <option value="mint">🌿 Mint</option>
+          <option value="lavender">🌸 Lavender</option>
+          <option value="ocean">🌊 Ocean</option>
+          <option value="rose">🌹 Rose</option>
+        </select>
+
+        <div style="display:flex;align-items:center;gap:10px">
+          <div id="avatar" style="width:36px;height:36px;border-radius:999px;background:linear-gradient(90deg,#7c5cff,#55c6ff);display:grid;place-items:center;font-weight:800;color:#071127">U</div>
+          <div style="text-align:right">
+            <div id="userName" style="font-weight:700"></div>
+            <div id="userEmail" class="small"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- main content area -->
+    <div class="main-wrap">
+      <!-- left sidebar -->
+      <aside class="sidebar" aria-label="Sidebar">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="logo-box" style="width:52px;height:52px">PB+</div>
+          <div>
+            <div style="font-weight:800">PlanMyBudget+</div>
+            <div class="small">Multi-purpose budget planner — Household, College, Trips & more</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div style="font-weight:700;color:var(--muted)">Quick Search</div>
+          <input id="qSearch" placeholder="Search transactions or budgets" style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.03);color:var(--text)"/>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <div class="small" style="flex:1">Theme</div>
+            <select id="themeSelectSide" style="padding:6px 8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--text)">
+              <option>Dark</option>
+              <option>Light</option>
+              <option>Mint</option>
+              <option>Lavender</option>
+              <option>Ocean</option>
+              <option>Rose</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;color:var(--muted)">Account</div>
+          <div id="accountDisplay" style="font-size:16px;font-weight:800;margin-top:8px"></div>
+          <div class="small muted-2" style="margin-top:6px">Currency: INR • Timezone: Asia/Kolkata</div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;color:var(--muted)">Smart Snapshot</div>
+          <div style="display:flex;gap:12px;margin-top:10px">
+            <div style="flex:1">
+              <div class="small">Monthly Budget</div>
+              <div style="font-weight:800" id="ssIncome">₹ 0</div>
+            </div>
+            <div style="flex:1">
+              <div class="small">Spent (Fixed)</div>
+              <div style="font-weight:800" id="ssFixed">₹ 0</div>
+            </div>
+          </div>
+          <div class="hint" style="margin-top:8px">Tip: Try "Savings Challenge" to gamify saving for college or trip.</div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;color:var(--muted)">Innovative Tools</div>
+          <ul style="margin:8px 0 0 18px;color:var(--muted)">
+            <li>AI categorizer (auto-assign receipts)</li>
+            <li>Shared budgets & split expenses</li>
+            <li>Trip planner with itinerary cost estimates</li>
+            <li>Recurring transactions & bill reminders</li>
+            <li>Subscription manager & auto-pay reminders</li>
+          </ul>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:8px">
+          <button class="btn" id="newBudgetBtn">+ New Budget</button>
+          <button class="btn-ghost" id="exportBtn">Export CSV</button>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div style="font-weight:700;color:var(--muted)">Quick budgets</div>
+          <div style="margin-top:8px">
+            <span class="quick-chip">Household</span>
+            <span class="quick-chip">Trip</span>
+            <span class="quick-chip">College</span>
+            <span class="quick-chip">Wedding</span>
+            <span class="quick-chip">Startup</span>
+            <span class="quick-chip">Fitness</span>
+            <span class="quick-chip">Subscriptions</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- right content area -->
+      <section class="content" aria-live="polite">
+        <!-- overview -->
+        <div class="overview-grid">
+          <div class="overview-card">
+            <h5>Income (month)</h5>
+            <div class="big" id="ovIncome">₹ 0</div>
+          </div>
+          <div class="overview-card">
+            <h5>Expenses (month)</h5>
+            <div class="big" id="ovExpense">₹ 0</div>
+          </div>
+          <div class="overview-card">
+            <h5>Savings</h5>
+            <div class="big" id="ovSavings">₹ 0</div>
+          </div>
+          <div class="overview-card">
+            <h5>Active Budgets</h5>
+            <div class="big" id="activeBudgetsCount">4</div>
+          </div>
+        </div>
+
+        <!-- budgets row -->
+        <div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+            <h3 style="margin:0">Your Budgets</h3>
+            <div class="small muted-2">Household • Trip • College • Wedding • Custom</div>
+            <div class="right-align" style="margin-left:auto;display:flex;gap:8px">
+              <button class="btn" id="openSetupBtn">Start Budget Setup</button>
+              <button class="btn-ghost" id="viewPlanner">Open Trip Planner</button>
+              <button class="btn" id="openGoals">Goals</button>
+            </div>
+          </div>
+          <div class="budget-row" id="budgetList"></div>
+        </div>
+
+        <!-- main columns -->
+        <div class="main-columns">
+          <div class="transactions">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <h4 style="margin:0">Recent Transactions</h4>
+              <div class="small">Showing last 8</div>
+            </div>
+            <div style="height:10px"></div>
+            <div id="txList"></div>
+
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+              <button class="btn-ghost" id="viewAllTx">View all</button>
+              <button class="btn" id="addTxBtn">Add transaction</button>
+            </div>
+          </div>
+
+          <aside class="right-column">
+            <div class="card">
+              <h4 style="margin:0">Planned vs Actual</h4>
+              <div style="height:8px"></div>
+              <canvas id="miniChart" width="300" height="160" style="width:100%;max-width:320px"></canvas>
+              <div style="height:10px"></div>
+              <div class="hint">Compare planned vs actual spend for each budget.</div>
+            </div>
+
+            <div class="card">
+              <h4 style="margin:0">AI Insight</h4>
+              <div style="height:8px"></div>
+              <div class="muted-2">You spent 23% on dining this month — consider setting a sub-limit or weekly meal plan to save.</div>
+              <div style="height:10px"></div>
+              <div style="display:flex;gap:8px">
+                <button class="btn-ghost" id="applyTip">Auto-suggest Budget</button>
+                <button class="btn" id="saveTip">Save Tip</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h4 style="margin:0">Annual Budget Planner</h4>
+              <div style="height:8px"></div>
+              <div class="muted-2">Plan yearly savings, big expenses, and track financial goals across all your budgets.</div>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <button class="btn">View Annual Summary</button>
+                <button class="btn-ghost" onclick="showAnnualPreview()">Preview</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- modal root -->
+  <div id="modalRoot"></div>
+
+  <script>
+    /* -------------------------
+       Demo data
+       ------------------------- */
+    const sampleBudgets = [
+      { id:1, title:"Household - November", type:"household", planned:30000, spent:14230, categories:{Groceries:7000,Rent:9000,Bills:2000,Other:1230}},
+      { id:2, title:"College Room Stay", type:"college", planned:8000,   spent:5420,  categories:{Rent:3500,Food:1200,Travel:400,Others:320}},
+      { id:3, title:"Trip - Goa (Dec)",   type:"trip",     planned:20000, spent:11000, categories:{Transport:3000,Stay:5000,Food:2000,Activities:1000}},
+      { id:4, title:"Wedding - Savings",   type:"event",    planned:150000,spent:40000, categories:{Venue:15000,Catering:12000,Decor:5000}},
+    ];
+    const sampleTx = [
+      {id:1, title:"Grocery - BigMart", meta:"Household", date:"2025-10-28", amount:1240, type:"expense"},
+      {id:2, title:"Hostel Rent", meta:"College", date:"2025-10-01", amount:3500, type:"expense"},
+      {id:3, title:"Flight - Goa", meta:"Trip", date:"2025-11-05", amount:5000, type:"expense"},
+      {id:4, title:"Salary", meta:"Income", date:"2025-10-30", amount:75000, type:"income"},
+      {id:5, title:"Electricity Bill", meta:"Household", date:"2025-10-22", amount:3200, type:"expense"},
+      {id:6, title:"Catering Advance", meta:"Wedding", date:"2025-10-18", amount:12000, type:"expense"},
+      {id:7, title:"Netflix", meta:"Subscriptions", date:"2025-10-15", amount:499, type:"expense"},
+      {id:8, title:"Laundry", meta:"College", date:"2025-10-12", amount:300, type:"expense"},
+    ];
+
+    // helpers
+    const $ = s => document.querySelector(s);
+    const $$ = s => Array.from(document.querySelectorAll(s));
+    function numberFormat(n){ return Number(n||0).toLocaleString('en-IN'); }
+    function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    /* -------------------------
+       AUTH: Login / Signup toggle + eye
+       ------------------------- */
+    const overlay = $('#authOverlay');
+    const card = $('#authCard');
+    const loginFormEl = $('#loginForm');
+    const signupFormEl = $('#signupForm');
+    const authHeading = $('#authHeading');
+    const authSub = $('#authSub');
+
+    $('#toSignup').addEventListener('click', (e)=>{
+      e.preventDefault();
+      loginFormEl.style.display = 'none';
+      signupFormEl.style.display = 'block';
+      authHeading.textContent = 'Sign Up';
+      authSub.textContent = 'Create your account to get started with PlanMyBudget+.';
+      card.classList.add('signup');
+    });
+    $('#toLogin').addEventListener('click', (e)=>{
+      e.preventDefault();
+      signupFormEl.style.display = 'none';
+      loginFormEl.style.display = 'block';
+      authHeading.textContent = 'Welcome Back';
+      authSub.textContent = 'Login to access all your budgets in one place.';
+      card.classList.remove('signup');
+    });
+    $('#suCancel').addEventListener('click', ()=>{
+      signupFormEl.style.display = 'none';
+      loginFormEl.style.display = 'block';
+      authHeading.textContent = 'Welcome Back';
+      authSub.textContent = 'Login to access all your budgets in one place.';
+      card.classList.remove('signup');
+    });
+    document.addEventListener('click', (e)=>{
+      if(e.target.matches('.eye-btn')){
+        const input = document.querySelector(e.target.getAttribute('data-toggle'));
+        if(input) input.type = input.type === 'password' ? 'text' : 'password';
+      }
+    });
+
+    // in-memory users (demo only)
+    const users = [];
+
+    // signup
+    signupFormEl.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = $('#suName').value.trim();
+      const email = $('#suEmail').value.trim();
+      const pass = $('#suPassword').value;
+      const conf = $('#suConfirm').value;
+      const age = parseInt($('#suAge').value||'0',10);
+      if(!name||!email||!pass||!conf){ alert('Please fill all required fields.'); return; }
+      if(pass.length<6){ alert('Password should be at least 6 characters.'); return; }
+      if(pass!==conf){ alert('Passwords do not match.'); return; }
+      if(age&&(age<10||age>100)){ alert('Please enter a valid age (10–100).'); return; }
+      if(users.some(u=>u.email.toLowerCase()===email.toLowerCase())){ alert('An account with this email already exists.'); return; }
+      users.push({name,email,pass});
+      alert('Sign up successful! Please login.');
+      signupFormEl.style.display = 'none';
+      loginFormEl.style.display = 'block';
+      authHeading.textContent = 'Welcome Back';
+      authSub.textContent = 'Login to access all your budgets in one place.';
+      card.classList.remove('signup');
+      $('#loginEmail').value = email;
+      $('#loginPassword').value = '';
+      $('#loginPassword').focus();
+    });
+
+    // login
+    loginFormEl.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const email = $('#loginEmail').value.trim();
+      const pass = $('#loginPassword').value;
+      const found = users.find(u => u.email.toLowerCase()===email.toLowerCase());
+      if(found){
+        if(found.pass !== pass){ alert('Incorrect password.'); return; }
+        showDashboard(found.email, found.name);
+        return;
+      }
+      if(email.includes('@') && pass.length>=6){
+        showDashboard(email, '');
+      } else {
+        alert('Please enter a valid email and password (min 6 characters).');
+      }
+    });
+
+    /* -------------------------
+       Dashboard show + first-time setup popup logic (Option 1B)
+       ------------------------- */
+    function showDashboard(loginEmail, displayName){
+      overlay.style.display = 'none';
+      $('#app').removeAttribute('aria-hidden');
+
+      const initial = (loginEmail?.[0] || 'U').toUpperCase();
+      $('#avatar').textContent = initial;
+      $('#userEmail').textContent = loginEmail || '';
+      $('#userName').textContent = displayName || '';
+      $('#accountDisplay').textContent = displayName ? `${displayName}` : (loginEmail || 'Account');
+
+      populateBudgets();
+      populateTx();
+      drawMiniChart();
+
+      // load monthly setup from localStorage (first-time popup if not present)
+      const saved = localStorage.getItem('pmb_monthly_setup');
+      if(saved){
+        try {
+          const obj = JSON.parse(saved);
+          applyMonthlyToDashboard(obj);
+        } catch(e){}
+      } else {
+        setTimeout(()=> openMonthlyPopup(true), 600); // first time only
+      }
+    }
+
+    /* -------------------------
+       Budgets & Transactions
+       ------------------------- */
+    function populateBudgets(){
+      const root = $('#budgetList'); root.innerHTML='';
+      sampleBudgets.forEach(b=>{
+        const pct = Math.min(100, Math.round((b.spent / b.planned) * 100));
+        const el = document.createElement('div');
+        el.className = 'budget-item';
+        el.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <h4 style="margin:0">${escapeHtml(b.title)}</h4>
+              <div class="small" style="margin-top:6px">Planned: ₹ ${numberFormat(b.planned)} • Spent: ₹ ${numberFormat(b.spent)}</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:12px">${b.type.toUpperCase()}</div>
+          </div>
+          <div class="progress"><i style="width:${pct}%"></i></div>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+            <button class="btn-ghost" onclick="openBudget(${b.id})">Open</button>
+            <button class="btn" onclick="quickSplit(${b.id})">Split</button>
+            <div class="small muted-2" style="margin-left:auto">${pct}% used</div>
+          </div>
+        `;
+        root.appendChild(el);
+      });
+      $('#activeBudgetsCount').textContent = sampleBudgets.length;
+    }
+
+    function populateTx(){
+      const root = $('#txList'); root.innerHTML='';
+      sampleTx.slice(0,8).forEach(tx=>{
+        const div = document.createElement('div'); div.className='tx';
+        div.innerHTML = `
+          <div class="left">
+            <div class="avatar">${tx.type==='income' ? '💰':'💸'}</div>
+            <div>
+              <div class="desc">${escapeHtml(tx.title)}</div>
+              <div class="meta">${escapeHtml(tx.meta)} • ${tx.date}</div>
+            </div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:800">${tx.type==='income'?'+':'-'} ₹ ${numberFormat(tx.amount)}</div>
+            <div class="small" style="color:var(--muted)">ID: ${tx.id}</div>
+          </div>
+        `;
+        root.appendChild(div);
+      });
+    }
+
+    /* -------------------------
+       Charts
+       ------------------------- */
+    function drawMiniChart(){
+      const ctx = document.getElementById('miniChart').getContext('2d');
+      const labels = sampleBudgets.map(b=>b.title.split(' ')[0]);
+      const planned = sampleBudgets.map(b=>b.planned);
+      const spent = sampleBudgets.map(b=>b.spent);
+      if(window._miniChart) window._miniChart.destroy();
+      window._miniChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Planned', data: planned, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius:6 },
+            { label: 'Spent', data: spent, backgroundColor: '#7c5cff', borderRadius:6 }
+          ]
+        },
+        options: {
+          responsive:true,
+          plugins:{ legend:{ labels:{ color:getComputedStyle(document.body).getPropertyValue('--text') } } },
+          scales: {
+            x: { ticks:{ color: getComputedStyle(document.body).getPropertyValue('--muted') } },
+            y: { ticks:{ color: getComputedStyle(document.body).getPropertyValue('--muted') } }
+          }
+        }
+      });
+    }
+
+    /* -------------------------
+       Monthly Setup Popup (first-time)
+       ------------------------- */
+    const popup = $('#monthlyPopup');
+    const mIncome = $('#mIncome');
+    const mFixed  = $('#mFixed');
+    const mSave   = $('#mSave');
+    const calcLine = $('#calcLine');
+
+    function openMonthlyPopup(isFirst=false){
+      popup.style.display = 'flex';
+      calcLine.style.display = 'none';
+      if(!isFirst){
+        // preload from localStorage if exists
+        try{
+          const saved = JSON.parse(localStorage.getItem('pmb_monthly_setup')||'{}');
+          mIncome.value = saved.income||'';
+          mFixed.value  = saved.fixed||'';
+          mSave.value   = saved.savings||'';
+        }catch(e){}
+      } else {
+        mIncome.value = ''; mFixed.value=''; mSave.value='';
+      }
+    }
+    function closeMonthlyPopup(){ popup.style.display = 'none'; }
+
+    function computePreview(){
+      const i = Number(mIncome.value)||0;
+      const f = Number(mFixed.value)||0;
+      const s = Number(mSave.value)||0;
+      const remaining = i - f - s;
+      calcLine.innerHTML = `
+        <div><b>Preview:</b> Income ₹ ${numberFormat(i)} − Fixed ₹ ${numberFormat(f)} − Savings ₹ ${numberFormat(s)}
+        = <b>Remaining ₹ ${numberFormat(remaining)}</b></div>`;
+      calcLine.style.display = 'block';
+    }
+
+    ['input','change'].forEach(ev=>{
+      mIncome.addEventListener(ev, computePreview);
+      mFixed.addEventListener(ev, computePreview);
+      mSave.addEventListener(ev, computePreview);
+    });
+
+    $('#saveMonthlyBtn').addEventListener('click', ()=>{
+      const i = Number(mIncome.value)||0;
+      const f = Number(mFixed.value)||0;
+      const s = Number(mSave.value)||0;
+      const obj = { income:i, fixed:f, savings:s, ts: Date.now() };
+      localStorage.setItem('pmb_monthly_setup', JSON.stringify(obj));
+      applyMonthlyToDashboard(obj);
+      closeMonthlyPopup();
+    });
+    $('#cancelMonthlyBtn').addEventListener('click', closeMonthlyPopup);
+
+    function applyMonthlyToDashboard(obj){
+      // overview
+      $('#ovIncome').textContent  = '₹ ' + numberFormat(obj.income);
+      $('#ovExpense').textContent = '₹ ' + numberFormat(obj.fixed); // expense = fixed (demo)
+      $('#ovSavings').textContent = '₹ ' + numberFormat(obj.savings);
+      // sidebar snapshot
+      $('#ssIncome').textContent  = '₹ ' + numberFormat(obj.income);
+      $('#ssFixed').textContent   = '₹ ' + numberFormat(obj.fixed);
+    }
+
+    // manual open from button in "Your Budgets"
+    $('#openSetupBtn').addEventListener('click', ()=> openMonthlyPopup(false));
+
+    /* -------------------------
+       Modals & Misc
+       ------------------------- */
+    window.openBudget = function(id){
+      const b = sampleBudgets.find(bb=>bb.id===id);
+      showModal(`<div style="width:720px;max-width:95%;padding:18px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 style="margin:0">${escapeHtml(b.title)}</h3>
+            <div style="padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.02);font-weight:700">${b.type.toUpperCase()}</div>
+          </div>
+          <div style="height:8px"></div>
+          <div style="display:flex;gap:12px">
+            <div style="flex:1">
+              <div class="small">Planned</div>
+              <div style="font-weight:800;font-size:20px">₹ ${numberFormat(b.planned)}</div>
+            </div>
+            <div style="flex:1">
+              <div class="small">Spent</div>
+              <div style="font-weight:800;font-size:20px">₹ ${numberFormat(b.spent)}</div>
+            </div>
+            <div style="flex:1">
+              <div class="small">Progress</div>
+              <div style="font-weight:800;font-size:20px">${Math.round(b.spent/b.planned*100)}%</div>
+            </div>
+          </div>
+          <div style="height:12px"></div>
+          <div style="display:flex;gap:12px">
+            <div style="flex:1">
+              <h4 style="margin:0">Categories</h4>
+              <ul style="margin:8px 0 0 18px;color:var(--muted)">
+                ${Object.entries(b.categories).map(([k,v])=>`<li>${escapeHtml(k)} — ₹ ${numberFormat(v)}</li>`).join('')}
+              </ul>
+            </div>
+            <div style="flex:1">
+              <h4 style="margin:0">Smart Actions</h4>
+              <div style="margin-top:8px;color:var(--muted)">
+                <div style="margin-bottom:8px">• Suggest sub-limits for categories</div>
+                <div style="margin-bottom:8px">• Auto-split shared expenses with roommates</div>
+                <div style="margin-bottom:8px">• Add recurring payments</div>
+                <div style="margin-top:8px;display:flex;gap:8px">
+                  <button class="btn" onclick="closeModal()">Auto-suggest</button>
+                  <button class="btn-ghost" onclick="closeModal()">Close</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`);
+    };
+
+    window.quickSplit = function(id){
+      const b = sampleBudgets.find(bb=>bb.id===id);
+      showModal(`<div style="width:420px;padding:18px">
+        <h3 style="margin:0">Split "${escapeHtml(b.title)}"</h3>
+        <div style="height:8px"></div>
+        <div class="muted-2">Split between how many people?</div>
+        <div style="height:8px"></div>
+        <input id="splitCount" type="number" value="2" min="1" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:rgba(255,255,255,0.01);color:var(--text)"/>
+        <div style="height:12px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" onclick="applySplit(${id})">Apply</button>
+          <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      </div>`);
+    };
+    window.applySplit = function(id){
+      const n = parseInt(document.getElementById('splitCount').value) || 1;
+      closeModal();
+      alert('Created a shared split for ' + n + ' people.');
+    };
+
+    // new budget modal
+    $('#newBudgetBtn').addEventListener('click', ()=>{
+      showModal(`<div style="width:520px;padding:18px">
+        <h3 style="margin:0">Create New Budget</h3>
+        <div style="height:12px"></div>
+        <label class="small">Title</label>
+        <input id="nbTitle" placeholder="e.g., Trip - Shimla" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:rgba(255,255,255,0.01);color:var(--text)"/>
+        <div style="height:8px"></div>
+        <label class="small">Type</label>
+        <select id="nbType" style="width:100%;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);color:var(--text)">
+          <option>trip</option><option>household</option><option>college</option><option>event</option><option>custom</option>
+        </select>
+        <div style="height:8px"></div>
+        <label class="small">Planned Amount</label>
+        <input id="nbPlanned" type="number" value="10000" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:rgba(255,255,255,0.01);color:var(--text)"/>
+        <div style="height:12px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" onclick="createBudget()">Create</button>
+          <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      </div>`);
+    });
+    window.createBudget = function(){
+      const title = $('#nbTitle').value || 'Untitled';
+      const type = $('#nbType').value;
+      const planned = Number($('#nbPlanned').value) || 0;
+      const id = sampleBudgets.length + 1;
+      sampleBudgets.push({id, title, type, planned, spent:0, categories:{}});
+      closeModal();
+      populateBudgets();
+      drawMiniChart();
+      alert('Budget created.');
+    };
+
+    // add transaction modal
+    $('#addTxBtn').addEventListener('click', ()=>{
+      showModal(`<div style="width:520px;padding:18px">
+        <h3 style="margin:0">Add Transaction</h3>
+        <div style="height:8px"></div>
+        <label class="small">Title</label><input id="txTitle" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:rgba(255,255,255,0.01);color:var(--text)"/>
+        <div style="height:8px"></div>
+        <label class="small">Amount</label><input id="txAmount" type="number" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:rgba(255,255,255,0.01);color:var(--text)"/>
+        <div style="height:8px"></div>
+        <label class="small">Type</label>
+        <select id="txType" style="width:100%;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);color:var(--text)">
+          <option value="expense">Expense</option><option value="income">Income</option>
+        </select>
+        <div style="height:8px"></div>
+        <label class="small">Budget (optional)</label>
+        <select id="txBudget" style="width:100%;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);color:var(--text)">
+          <option value="">— None —</option>
+          ${sampleBudgets.map(b=>`<option value="${b.id}">${escapeHtml(b.title)}</option>`).join('')}
+        </select>
+        <div style="height:12px"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" onclick="saveTx()">Add</button>
+          <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        </div>
+      </div>`);
+    });
+    window.saveTx = function(){
+      const title = $('#txTitle').value || 'Untitled';
+      const amount = Math.abs(Number($('#txAmount').value)) || 0;
+      const type = $('#txType').value;
+      const bid = $('#txBudget').value;
+      const id = sampleTx.length + 1;
+      sampleTx.unshift({id, title, meta: bid ? (sampleBudgets.find(b=>b.id==bid).title) : 'General', date: (new Date()).toISOString().slice(0,10), amount, type});
+      if(bid){
+        const budget = sampleBudgets.find(b=>b.id==bid);
+        if(type==='expense') budget.spent += amount; else budget.spent -= amount;
+      }
+      closeModal();
+      populateTx();
+      populateBudgets();
+      drawMiniChart();
+    };
+
+    // export CSV
+    $('#exportBtn').addEventListener('click', ()=>{
+      let csv = 'id,title,type,planned,spent\n';
+      sampleBudgets.forEach(b=> csv += `${b.id},"${b.title}",${b.type},${b.planned},${b.spent}\n`);
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='budgets.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // simple search demo
+    $('#searchBtn').addEventListener('click', ()=>{
+      const q = $('#globalSearch').value.trim().toLowerCase();
+      if(!q){ alert('Type something to search (demo).'); return; }
+      const found = sampleTx.filter(tx => tx.title.toLowerCase().includes(q) || (tx.meta||'').toLowerCase().includes(q));
+      showModal(`<div style="width:520px;padding:18px">
+        <h3 style="margin:0">Search results for "${escapeHtml(q)}"</h3>
+        <div style="height:8px"></div>
+        ${found.length ? `<ul style="color:var(--muted);margin-left:20px">${found.map(f=>`<li>${escapeHtml(f.title)} • ${escapeHtml(f.meta)} • ₹ ${numberFormat(f.amount)}</li>`).join('')}</ul>` : '<div class="muted-2">No matches found in demo data.</div>'}
+        <div style="height:12px"></div><div style="text-align:right"><button class="btn" onclick="closeModal()">Close</button></div>
+      </div>`);
+    });
+
+    // theme switching
+    function setTheme(name){
+      document.body.setAttribute('data-theme', name);
+      const top = $('#themeSelectTop'); if(top) top.value = name;
+      const side = $('#themeSelectSide'); if(side) side.value = (name.charAt(0).toUpperCase() + name.slice(1));
+      if(window._miniChart){
+        window._miniChart.options.plugins.legend.labels.color = getComputedStyle(document.body).getPropertyValue('--text');
+        window._miniChart.update();
+      }
+    }
+    $('#themeSelectTop').addEventListener('change', (e)=> setTheme(e.target.value));
+    $('#themeSelectSide').addEventListener('change', (e)=> setTheme(e.target.value.toLowerCase()));
+
+    // top budget select filter
+    $('#topBudgetSelect').addEventListener('change', (e)=>{
+      const v = e.target.value;
+      if(v === 'all'){ populateBudgets(); populateTx(); drawMiniChart(); return; }
+      const map = {household:'household', college:'college', trip:'trip', wedding:'event', custom:'custom'};
+      const filtered = sampleBudgets.filter(b => b.type === (map[v]||v));
+      const root = $('#budgetList'); root.innerHTML='';
+      filtered.forEach(b=>{
+        const pct = Math.min(100, Math.round((b.spent / b.planned) * 100));
+        const el = document.createElement('div'); el.className='budget-item';
+        el.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <h4 style="margin:0">${escapeHtml(b.title)}</h4>
+              <div class="small" style="margin-top:6px">Planned: ₹ ${numberFormat(b.planned)} • Spent: ₹ ${numberFormat(b.spent)}</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:12px">${b.type.toUpperCase()}</div>
+          </div>
+          <div class="progress"><i style="width:${pct}%"></i></div>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+            <button class="btn-ghost" onclick="openBudget(${b.id})">Open</button>
+            <button class="btn" onclick="quickSplit(${b.id})">Split</button>
+            <div class="small muted-2" style="margin-left:auto">${pct}% used</div>
+          </div>`;
+        root.appendChild(el);
+      });
+    });
+
+    // modal helpers
+    function showModal(html){
+      const root = document.getElementById('modalRoot');
+      root.style.display='flex';
+      root.innerHTML = `<div style="position:fixed;inset:0;background:rgba(2,6,23,0.6)"></div>
+        <div style="z-index:10">${html}</div>`;
+      root.firstElementChild.addEventListener('click', (e)=>{ if(e.target === root.firstElementChild) closeModal(); });
+    }
+    function closeModal(){ const root=document.getElementById('modalRoot'); root.style.display='none'; root.innerHTML=''; }
+
+    // Annual preview
+    function showAnnualPreview(){ showModal(`<div style="width:680px;padding:18px"><h3 style="margin:0">Annual Summary</h3><div style="height:8px"></div><div class="small">Simulated overview across 12 months with projected savings & big expenses.</div><div style="height:12px"></div><canvas id="annualChart" width="640" height="240"></canvas><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">Close</button></div></div>`); setTimeout(()=>drawAnnualChart(),50); }
+    function drawAnnualChart(){
+      const ctx = document.getElementById('annualChart').getContext('2d');
+      if(window._annualChart) window._annualChart.destroy();
+      window._annualChart = new Chart(ctx, {
+        type:'line',
+        data:{
+          labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+          datasets:[{label:'Savings',data:[5000,7000,6000,8000,9000,10000,11000,9000,7000,12000,15000,16000],borderColor:'#7c5cff',tension:0.3,pointRadius:3,fill:false}]
+        },
+        options:{responsive:true,plugins:{legend:{display:false}}}
+      });
+    }
+
+    // init
+    window.addEventListener('load', ()=>{
+      setTheme('dark');
+      $('#app').setAttribute('aria-hidden','true');
+    });
+  </script>
+</body>
+</html>
